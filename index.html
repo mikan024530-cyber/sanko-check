@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f5f46" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>山行前チェック</title>
+  <style>
+    :root{
+      --green:#1f5f46; --green2:#2f7b5b; --bg:#f4f7f4; --card:#fff;
+      --text:#213028; --muted:#6d7b73; --line:#dce6df; --warn:#b85c1e; --danger:#b33434;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif;background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--green),var(--green2));color:white;padding:18px 16px 14px;box-shadow:0 2px 10px #0002}
+    header h1{margin:0;font-size:22px}
+    header p{margin:5px 0 0;font-size:13px;opacity:.9}
+    main{max-width:920px;margin:auto;padding:14px 12px 90px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 3px 14px #173d2b0b}
+    h2{font-size:17px;margin:0 0 12px}
+    h3{font-size:15px;margin:14px 0 8px}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+    input,select,textarea,button{font:inherit}
+    input,select,textarea{width:100%;border:1px solid #cfdcd3;border-radius:10px;padding:10px;background:white;color:var(--text)}
+    textarea{min-height:76px;resize:vertical}
+    .fields{display:grid;gap:10px}
+    @media(min-width:600px){.fields.two-col{grid-template-columns:1fr 1fr}}
+    .btn{border:0;border-radius:11px;padding:11px 14px;font-weight:700;cursor:pointer}
+    .primary{background:var(--green);color:white}
+    .secondary{background:#e7f1eb;color:var(--green)}
+    .ghost{background:#f2f5f3;color:#43544a}
+    .danger{background:#fbeaea;color:var(--danger)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .progress{height:11px;background:#e4ebe6;border-radius:999px;overflow:hidden}
+    .progress > div{height:100%;background:var(--green2);width:0}
+    .status{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .big{font-size:25px;font-weight:800}
+    .muted{color:var(--muted);font-size:13px}
+    .checklist{display:grid;gap:8px}
+    .check{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:11px}
+    .check input{width:20px;height:20px;flex:none}
+    .check span{flex:1}
+    .remove{border:0;background:transparent;color:#9a3f3f;font-size:18px}
+    .weather-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfb}
+    .weather-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .weather-main{font-size:20px;font-weight:800;margin-top:8px}
+    .weather-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:10px;font-size:13px}
+    .pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#e7f1eb;color:var(--green);font-size:12px;font-weight:700}
+    .warning{border-left:4px solid var(--warn);background:#fff7ed;padding:10px;border-radius:8px;margin-top:10px;color:#7c431d}
+    .summary-list{display:grid;gap:8px}
+    .summary-row{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:7px}
+    nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+    nav button{flex:1;border:0;background:white;padding:10px 4px 8px;color:#607068;font-size:11px}
+    nav button.active{color:var(--green);font-weight:800}
+    nav b{display:block;font-size:20px;line-height:1.1}
+    section.page{display:none}
+    section.page.active{display:block}
+    a.linkbtn{text-decoration:none;display:inline-block}
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>山行前チェック</h1>
+  <p>持ち物・天気・交通を、出発前にひとまとめ。</p>
+</header>
+
+<main>
+  <section id="home" class="page active">
+    <div class="grid two">
+      <div class="card">
+        <h2>次回の山行</h2>
+        <div class="status">
+          <div>
+            <div id="homeMountain" class="big">未登録</div>
+            <div id="homeDate" class="muted">山行予定を登録してください</div>
+          </div>
+          <span id="readyPill" class="pill">準備中</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>出発準備度</h2>
+        <div class="status"><span class="big" id="readyPercent">0%</span><span class="muted" id="readyText">まず予定を登録</span></div>
+        <div class="progress"><div id="readyBar"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>確認サマリー</h2>
+      <div class="summary-list">
+        <div class="summary-row"><span>持ち物</span><strong id="summaryGear">0 / 0</strong></div>
+        <div class="summary-row"><span>登山口の天気</span><strong id="summaryTrailWeather">未取得</strong></div>
+        <div class="summary-row"><span>山頂の天気</span><strong id="summarySummitWeather">未取得</strong></div>
+        <div class="summary-row"><span>交通情報</span><strong id="summaryTraffic">未確認</strong></div>
+        <div class="summary-row"><span>登山届</span><strong id="summaryPlan">未確認</strong></div>
+      </div>
+      <div id="homeWarning"></div>
+    </div>
+  </section>
+
+  <section id="plan" class="page">
+    <div class="card">
+      <h2>山行予定</h2>
+      <div class="fields two-col">
+        <div><label>山名</label><input id="mountain" placeholder="例：苗場山"></div>
+        <div><label>山行日</label><input id="date" type="date"></div>
+        <div><label>登山口</label><input id="trailhead" placeholder="例：祓川登山口"></div>
+        <div><label>移動手段</label><select id="transport"><option>マイカー</option><option>電車・バス</option><option>その他</option></select></div>
+        <div><label>出発予定時刻</label><input id="startTime" type="time"></div>
+        <div><label>下山予定時刻</label><input id="endTime" type="time"></div>
+        <div><label>同行者</label><input id="members" placeholder="例：山人会 4名"></div>
+        <div><label>メモ</label><input id="memo" placeholder="駐車場・集合場所など"></div>
+      </div>
+      <div class="actions"><button class="btn primary" onclick="saveAll()">保存</button></div>
+    </div>
+  </section>
+
+  <section id="gear" class="page">
+    <div class="card">
+      <div class="status"><h2>持ち物チェック</h2><span id="gearCount" class="pill">0 / 0</span></div>
+      <div class="progress" style="margin-bottom:12px"><div id="gearBar"></div></div>
+      <div id="checklist" class="checklist"></div>
+      <h3>項目を追加</h3>
+      <div class="actions">
+        <input id="newItem" placeholder="例：チェーンスパイク" style="flex:1;min-width:180px">
+        <button class="btn secondary" onclick="addItem()">追加</button>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" onclick="resetChecks()">すべて解除</button>
+        <button class="btn danger" onclick="restoreDefault()">標準リストに戻す</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="weather" class="page">
+    <div class="card">
+      <h2>天気</h2>
+      <p class="muted">地名から位置を検索し、Open-Meteoの予報を表示します。</p>
+      <div class="fields two-col">
+        <div><label>登山口の地点名</label><input id="trailWeatherName" placeholder="例：祓川登山口"></div>
+        <div><label>山頂の地点名</label><input id="summitWeatherName" placeholder="例：苗場山"></div>
+      </div>
+      <div class="actions"><button class="btn primary" onclick="loadWeather()">天気を取得</button></div>
+      <div class="grid two" style="margin-top:12px">
+        <div id="trailWeather" class="weather-box"><div class="muted">登山口の天気は未取得です</div></div>
+        <div id="summitWeather" class="weather-box"><div class="muted">山頂の天気は未取得です</div></div>
+      </div>
+      <div class="warning small">山岳では予報地点と実際の天候が大きく異なることがあります。現地の山岳気象情報・警報も必ず確認してください。</div>
+    </div>
+  </section>
+
+  <section id="traffic" class="page">
+    <div class="card">
+      <h2>交通情報</h2>
+      <div class="fields two-col">
+        <div><label>出発地</label><input id="origin" value="草加市"></div>
+        <div><label>目的地</label><input id="destination" placeholder="登山口名"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" onclick="openGoogleMaps()">Googleマップ</button>
+        <a class="btn secondary linkbtn" href="https://www.jartic.or.jp/" target="_blank" rel="noopener">JARTIC</a>
+        <a class="btn secondary linkbtn" href="https://www.drivetraffic.jp/" target="_blank" rel="noopener">NEXCO交通情報</a>
+      </div>
+      <div class="check" style="margin-top:14px">
+        <input type="checkbox" id="trafficChecked" onchange="saveAll()">
+        <span>渋滞・通行止め・道路規制を確認した</span>
+      </div>
+      <div class="check">
+        <input type="checkbox" id="parkingChecked" onchange="saveAll()">
+        <span>駐車場の場所・利用可否を確認した</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="final" class="page">
+    <div class="card">
+      <h2>最終確認</h2>
+      <div class="check"><input type="checkbox" id="planSubmitted" onchange="saveAll()"><span>登山届を提出した</span></div>
+      <div class="check"><input type="checkbox" id="shared" onchange="saveAll()"><span>家族・同行者へ行程を共有した</span></div>
+      <div class="check"><input type="checkbox" id="battery" onchange="saveAll()"><span>スマホ・モバイルバッテリーを充電した</span></div>
+      <div class="check"><input type="checkbox" id="finalGo" onchange="saveAll()"><span>天気・体調・道路状況を確認し、出発可能と判断した</span></div>
+      <div class="actions"><button class="btn primary" onclick="showPage('home')">ホームで確認</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-page="home" onclick="showPage('home')"><b>⌂</b>ホーム</button>
+  <button data-page="plan" onclick="showPage('plan')"><b>▤</b>予定</button>
+  <button data-page="gear" onclick="showPage('gear')"><b>✓</b>持ち物</button>
+  <button data-page="weather" onclick="showPage('weather')"><b>☁</b>天気</button>
+  <button data-page="traffic" onclick="showPage('traffic')"><b>🚗</b>交通</button>
+  <button data-page="final" onclick="showPage('final')"><b>◎</b>最終</button>
+</nav>
+
+<script>
+const defaultItems = [
+  "登山靴","ザック","レインウェア上下","防寒着","帽子","手袋",
+  "水・飲料","行動食","昼食","地図・GPS","スマートフォン",
+  "モバイルバッテリー","ヘッドライト","予備電池","救急セット",
+  "常備薬","タオル","ティッシュ","ゴミ袋","熊鈴","日焼け止め",
+  "健康保険証の控え","現金","着替え"
+];
+let state = JSON.parse(localStorage.getItem("sankoCheckState") || "{}");
+if(!state.items) state.items = defaultItems.map((name,i)=>({id:Date.now()+i,name,checked:false}));
+if(!state.weather) state.weather = {};
+
+const ids = ["mountain","date","trailhead","transport","startTime","endTime","members","memo",
+"trailWeatherName","summitWeatherName","origin","destination","trafficChecked","parkingChecked",
+"planSubmitted","shared","battery","finalGo"];
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===id));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function hydrate(){
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    if(el.type==="checkbox") el.checked=!!state[id];
+    else if(state[id]!==undefined) el.value=state[id];
+  });
+  if(!state.trailWeatherName && state.trailhead) document.getElementById("trailWeatherName").value=state.trailhead;
+  if(!state.summitWeatherName && state.mountain) document.getElementById("summitWeatherName").value=state.mountain;
+  if(!state.destination && state.trailhead) document.getElementById("destination").value=state.trailhead;
+  renderItems(); renderWeather(); updateSummary();
+}
+function saveAll(){
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    state[id]=el.type==="checkbox" ? el.checked : el.value;
+  });
+  if(!state.destination && state.trailhead) state.destination=state.trailhead;
+  localStorage.setItem("sankoCheckState",JSON.stringify(state));
+  updateSummary();
+}
+function renderItems(){
+  const box=document.getElementById("checklist"); box.innerHTML="";
+  state.items.forEach(item=>{
+    const row=document.createElement("label"); row.className="check";
+    row.innerHTML=`<input type="checkbox" ${item.checked?"checked":""}><span>${escapeHtml(item.name)}</span><button class="remove" type="button">×</button>`;
+    row.querySelector("input").onchange=e=>{item.checked=e.target.checked; persist();};
+    row.querySelector(".remove").onclick=e=>{e.preventDefault(); state.items=state.items.filter(x=>x.id!==item.id); persist();};
+    box.appendChild(row);
+  });
+  updateGear();
+}
+function addItem(){
+  const el=document.getElementById("newItem"), name=el.value.trim();
+  if(!name) return;
+  state.items.push({id:Date.now(),name,checked:false}); el.value=""; persist();
+}
+function resetChecks(){state.items.forEach(x=>x.checked=false);persist();}
+function restoreDefault(){
+  state.items=defaultItems.map((name,i)=>({id:Date.now()+i,name,checked:false}));persist();
+}
+function persist(){localStorage.setItem("sankoCheckState",JSON.stringify(state));renderItems();updateSummary();}
+function updateGear(){
+  const total=state.items.length, done=state.items.filter(x=>x.checked).length, pct=total?done/total*100:0;
+  document.getElementById("gearCount").textContent=`${done} / ${total}`;
+  document.getElementById("gearBar").style.width=pct+"%";
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
+function openGoogleMaps(){
+  saveAll();
+  const o=encodeURIComponent(document.getElementById("origin").value);
+  const d=encodeURIComponent(document.getElementById("destination").value || document.getElementById("trailhead").value);
+  window.open(`https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${d}&travelmode=driving`,"_blank");
+}
+const weatherCodes={0:"快晴",1:"晴れ",2:"一部曇り",3:"曇り",45:"霧",48:"着氷性の霧",51:"弱い霧雨",53:"霧雨",55:"強い霧雨",61:"弱い雨",63:"雨",65:"強い雨",71:"弱い雪",73:"雪",75:"強い雪",80:"にわか雨",81:"強いにわか雨",82:"激しいにわか雨",95:"雷雨",96:"雷雨・ひょう",99:"激しい雷雨"};
+async function geocode(name){
+  const url=`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=ja&format=json`;
+  const r=await fetch(url); if(!r.ok) throw new Error("地点検索に失敗");
+  const j=await r.json(); if(!j.results?.length) throw new Error(`「${name}」が見つかりません`);
+  return j.results[0];
+}
+async function forecast(place,targetDate){
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=Asia%2FTokyo&forecast_days=16`;
+  const r=await fetch(url); if(!r.ok) throw new Error("予報取得に失敗");
+  const j=await r.json();
+  let i=j.daily.time.indexOf(targetDate);
+  if(i<0) i=0;
+  return {
+    place:`${place.name}${place.admin1?"・"+place.admin1:""}`,
+    date:j.daily.time[i],
+    code:j.daily.weather_code[i],
+    max:j.daily.temperature_2m_max[i],
+    min:j.daily.temperature_2m_min[i],
+    rain:j.daily.precipitation_probability_max[i],
+    wind:j.daily.wind_speed_10m_max[i],
+    sunrise:j.daily.sunrise[i]?.slice(11,16),
+    sunset:j.daily.sunset[i]?.slice(11,16)
+  };
+}
+async function loadWeather(){
+  saveAll();
+  const date=state.date || new Date().toISOString().slice(0,10);
+  const targets=[["trail",state.trailWeatherName],["summit",state.summitWeatherName]];
+  for(const [key,name] of targets){
+    const el=document.getElementById(key==="trail"?"trailWeather":"summitWeather");
+    if(!name){el.innerHTML='<div class="muted">地点名を入力してください</div>';continue;}
+    el.innerHTML='<div class="muted">取得中…</div>';
+    try{
+      const p=await geocode(name), f=await forecast(p,date);
+      state.weather[key]=f;
+    }catch(e){state.weather[key]={error:e.message};}
+  }
+  localStorage.setItem("sankoCheckState",JSON.stringify(state));
+  renderWeather(); updateSummary();
+}
+function renderWeather(){
+  [["trail","trailWeather"],["summit","summitWeather"]].forEach(([key,id])=>{
+    const f=state.weather?.[key], el=document.getElementById(id);
+    if(!f){el.innerHTML='<div class="muted">未取得です</div>';return;}
+    if(f.error){el.innerHTML=`<div class="warning">${escapeHtml(f.error)}</div>`;return;}
+    el.innerHTML=`<div class="weather-title"><strong>${escapeHtml(f.place)}</strong><span class="pill">${f.date}</span></div>
+      <div class="weather-main">${weatherCodes[f.code]||"天気コード "+f.code}</div>
+      <div class="weather-grid">
+        <div>最高 ${f.max}℃</div><div>最低 ${f.min}℃</div>
+        <div>降水 ${f.rain}%</div><div>最大風速 ${f.wind}km/h</div>
+        <div>日の出 ${f.sunrise}</div><div>日の入 ${f.sunset}</div>
+      </div>`;
+  });
+}
+function updateSummary(){
+  const total=state.items.length, done=state.items.filter(x=>x.checked).length;
+  const gearRatio=total?done/total:0;
+  const traffic=!!state.trafficChecked, plan=!!state.planSubmitted;
+  const weatherCount=(state.weather?.trail&&!state.weather.trail.error?1:0)+(state.weather?.summit&&!state.weather.summit.error?1:0);
+  const basics=state.mountain&&state.date&&state.trailhead?1:0;
+  const finalChecks=[state.shared,state.battery,state.finalGo].filter(Boolean).length/3;
+  const score=Math.round((gearRatio*.45)+(weatherCount/2*.2)+(traffic?.1:0)+(plan?.1:0)+(basics*.1)+(finalChecks*.05))*100;
+  document.getElementById("readyPercent").textContent=score+"%";
+  document.getElementById("readyBar").style.width=score+"%";
+  document.getElementById("readyPill").textContent=score>=90?"準備完了":score>=60?"もう少し":"準備中";
+  document.getElementById("readyText").textContent=score>=90?"最終判断を忘れずに":score>=60?"未確認項目を確認":"予定と持ち物から開始";
+  document.getElementById("homeMountain").textContent=state.mountain||"未登録";
+  document.getElementById("homeDate").textContent=state.date?`${state.date}　${state.trailhead||""}`:"山行予定を登録してください";
+  document.getElementById("summaryGear").textContent=`${done} / ${total}`;
+  document.getElementById("summaryTrailWeather").textContent=state.weather?.trail&&!state.weather.trail.error?(weatherCodes[state.weather.trail.code]||"取得済み"):"未取得";
+  document.getElementById("summarySummitWeather").textContent=state.weather?.summit&&!state.weather.summit.error?(weatherCodes[state.weather.summit.code]||"取得済み"):"未取得";
+  document.getElementById("summaryTraffic").textContent=traffic?"確認済み":"未確認";
+  document.getElementById("summaryPlan").textContent=plan?"提出済み":"未確認";
+  let warnings=[];
+  if(total-done>0) warnings.push(`持ち物が${total-done}点未チェックです`);
+  const ws=[state.weather?.trail,state.weather?.summit].filter(x=>x&&!x.error);
+  if(ws.some(x=>x.rain>=60)) warnings.push("降水確率が高い地点があります");
+  if(ws.some(x=>x.wind>=36)) warnings.push("最大風速10m/s相当以上の予報があります");
+  document.getElementById("homeWarning").innerHTML=warnings.length?`<div class="warning">${warnings.join("<br>")}</div>`:"";
+}
+document.querySelectorAll("input,select,textarea").forEach(el=>{
+  if(!["newItem"].includes(el.id)) el.addEventListener("change",saveAll);
+});
+hydrate();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+</script>
+</body>
+</html>
