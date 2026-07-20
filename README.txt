@@ -9,3 +9,4 @@
 - 天気はOpen-Meteoの地名検索・予報APIを利用します。
 - file:// で直接開くとPWA機能や天気取得が制限される場合があります。
 - GitHub Pages / Netlify / Vercel などのHTTPS環境への公開がおすすめです。
+
